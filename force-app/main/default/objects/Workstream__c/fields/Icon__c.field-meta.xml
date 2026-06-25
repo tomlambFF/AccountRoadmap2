@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Icon__c</fullName>
+    <description>Emoji icon shown on the workstream lane label on the journey timeline.</description>
+    <label>Icon</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>🏗</fullName>
+                <default>false</default>
+                <label>🏗  Platform &amp; Foundations</label>
+            </value>
+            <value>
+                <fullName>💰</fullName>
+                <default>false</default>
+                <label>💰  Sales &amp; Revenue</label>
+            </value>
+            <value>
+                <fullName>🎧</fullName>
+                <default>false</default>
+                <label>🎧  Service &amp; Support</label>
+            </value>
+            <value>
+                <fullName>📊</fullName>
+                <default>false</default>
+                <label>📊  Analytics &amp; Insights</label>
+            </value>
+            <value>
+                <fullName>🤖</fullName>
+                <default>false</default>
+                <label>🤖  AI &amp; Automation</label>
+            </value>
+            <value>
+                <fullName>🔗</fullName>
+                <default>false</default>
+                <label>🔗  Integration</label>
+            </value>
+            <value>
+                <fullName>🛡</fullName>
+                <default>false</default>
+                <label>🛡  Security &amp; Compliance</label>
+            </value>
+            <value>
+                <fullName>📱</fullName>
+                <default>false</default>
+                <label>📱  Digital &amp; Experience</label>
+            </value>
+            <value>
+                <fullName>🗂</fullName>
+                <default>false</default>
+                <label>🗂  Data Management</label>
+            </value>
+            <value>
+                <fullName>⚡</fullName>
+                <default>false</default>
+                <label>⚡  Performance</label>
+            </value>
+            <value>
+                <fullName>🌐</fullName>
+                <default>false</default>
+                <label>🌐  Commerce</label>
+            </value>
+            <value>
+                <fullName>🔬</fullName>
+                <default>false</default>
+                <label>🔬  Innovation &amp; R&amp;D</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

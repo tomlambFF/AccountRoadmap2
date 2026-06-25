@@ -1,0 +1,14 @@
+/* Extra bottom spacing so the last field doesn't sit tight against the footer */
+lightning-record-edit-form {
+    display: block;
+    padding-bottom: 4px;
+}
+
+lightning-combobox {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.hidden-field { display: none; }
+
+.btn-cancel { display: inline-block; margin-right: 8px; }

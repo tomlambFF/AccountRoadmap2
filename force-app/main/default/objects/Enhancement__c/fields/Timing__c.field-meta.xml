@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Timing__c</fullName>
+    <description>Indicative delivery quarter, e.g. Q1 or Q3–Q4.</description>
+    <label>Timing</label>
+    <length>50</length>
+    <trackHistory>false</trackHistory>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

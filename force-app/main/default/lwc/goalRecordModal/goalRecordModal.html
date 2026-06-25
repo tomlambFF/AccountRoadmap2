@@ -1,0 +1,81 @@
+<template>
+    <lightning-modal-header label={modalTitle}></lightning-modal-header>
+
+    <lightning-modal-body>
+
+        <!-- Workstream combobox — create-milestone only -->
+        <template lwc:if={showWorkstreamPicker}>
+            <lightning-combobox
+                name="workstream"
+                label="Workstream"
+                value={selectedWorkstreamId}
+                placeholder="Select a workstream"
+                options={workstreamOptions}
+                onchange={handleWorkstreamChange}
+                required>
+            </lightning-combobox>
+        </template>
+
+        <lightning-record-edit-form
+            record-id={recordId}
+            object-api-name={objectApiName}
+            onsubmit={handleSubmit}
+            onsuccess={handleSuccess}
+            onerror={handleError}>
+
+            <lightning-messages></lightning-messages>
+
+            <!-- Goal fields -->
+            <template lwc:if={isGoal}>
+                <template lwc:if={isCreateGoal}>
+                    <lightning-input-field field-name="Account__c" value={accountId} class="hidden-field"></lightning-input-field>
+                </template>
+                <lightning-input-field field-name="Name"></lightning-input-field>
+                <lightning-input-field field-name="Vision__c"></lightning-input-field>
+                <lightning-input-field field-name="Start_Date__c"></lightning-input-field>
+                <lightning-input-field field-name="Horizon_Months__c"></lightning-input-field>
+                <lightning-input-field field-name="Status__c" value={defaultGoalStatus}></lightning-input-field>
+            </template>
+
+            <!-- Workstream fields -->
+            <template lwc:if={isWorkstream}>
+                <lightning-input-field field-name="Name"></lightning-input-field>
+                <lightning-input-field field-name="Subtitle__c"></lightning-input-field>
+                <lightning-input-field field-name="Icon__c"></lightning-input-field>
+                <lightning-input-field field-name="Color__c"></lightning-input-field>
+                <lightning-input-field field-name="Sort_Order__c"></lightning-input-field>
+            </template>
+
+            <!-- Milestone fields -->
+            <template lwc:if={isMilestone}>
+                <lightning-input-field field-name="Name"></lightning-input-field>
+                <template lwc:if={isEditMode}>
+                    <lightning-input-field field-name="Workstream__c"></lightning-input-field>
+                </template>
+                <lightning-input-field field-name="Target_Month__c"></lightning-input-field>
+                <lightning-input-field field-name="Status__c"></lightning-input-field>
+                <lightning-input-field field-name="Summary__c"></lightning-input-field>
+            </template>
+
+            <!-- Enhancement fields -->
+            <template lwc:if={isEnhancement}>
+                <lightning-input-field field-name="Name"></lightning-input-field>
+                <lightning-input-field field-name="Status__c"></lightning-input-field>
+                <lightning-input-field field-name="Description__c"></lightning-input-field>
+                <lightning-input-field field-name="Business_Outcome__c"></lightning-input-field>
+                <lightning-input-field field-name="Salesforce_Products__c"></lightning-input-field>
+                <lightning-input-field field-name="Salesforce_Features__c"></lightning-input-field>
+                <lightning-input-field field-name="Effort__c"></lightning-input-field>
+                <lightning-input-field field-name="Timing__c"></lightning-input-field>
+                <lightning-input-field field-name="Dependencies__c"></lightning-input-field>
+            </template>
+
+        </lightning-record-edit-form>
+
+    </lightning-modal-body>
+
+    <lightning-modal-footer>
+        <lightning-button class="btn-cancel" label="Cancel" onclick={handleCancel}></lightning-button>
+        <lightning-button variant="brand" label="Save" onclick={handleSave} disabled={isSaving}></lightning-button>
+    </lightning-modal-footer>
+</template>

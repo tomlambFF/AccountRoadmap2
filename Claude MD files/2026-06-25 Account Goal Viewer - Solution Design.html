@@ -1,0 +1,883 @@
+<title>Account Goal Viewer — Solution Design</title>
+<style>
+  :root {
+    --navy-900: #0C1B2E;
+    --navy-700: #17375E;
+    --navy-600: #1E4A7A;
+    --navy-500: #2060B0;
+    --navy-400: #4A86C8;
+    --navy-300: #7099B8;
+    --navy-200: #B8CFDF;
+    --navy-100: #DDE9F2;
+    --bg:       #EFF5FA;
+    --surface:  #FFFFFF;
+    --border:   #CCDEEd;
+    --code-bg:  #E4EEF7;
+    --text:     #0C1B2E;
+    --text-sec: #445F76;
+    --accent:   #2060B0;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Layout ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 210px 1fr;
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+  }
+  .masthead {
+    grid-column: 1 / -1;
+    background: var(--navy-900);
+    color: #fff;
+    padding: 2.25rem 2.5rem 2rem;
+    border-bottom: 3px solid var(--navy-500);
+  }
+  .masthead-eyebrow {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--navy-400);
+    margin-bottom: 0.5rem;
+  }
+  .masthead-title {
+    font-size: 1.875rem;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .masthead-meta {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    font-size: 0.8rem;
+    color: var(--navy-300);
+  }
+  .masthead-meta span b { color: #fff; font-weight: 600; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--navy-900);
+    padding: 1.75rem 0 2rem;
+    border-right: 1px solid rgba(255,255,255,0.05);
+  }
+  .sidebar-label {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--navy-400);
+    padding: 0 1.375rem 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+  .sidebar a {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 0.8125rem;
+    color: rgba(255,255,255,0.5);
+    text-decoration: none;
+    padding: 0.325rem 1.375rem;
+    border-left: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .sidebar a:hover {
+    color: #fff;
+    border-left-color: var(--navy-400);
+    background: rgba(255,255,255,0.04);
+  }
+  .sidebar-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--navy-500);
+    flex-shrink: 0;
+    opacity: 0.6;
+  }
+
+  /* ── Main content ── */
+  .main {
+    padding: 2.5rem 3rem 5rem;
+    max-width: 820px;
+  }
+  .doc-section { margin-bottom: 3.75rem; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-node {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--navy-500);
+    flex-shrink: 0;
+    box-shadow: 0 0 0 3px rgba(32,96,176,0.2);
+  }
+  .section-title {
+    font-size: 1.1875rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--navy-900);
+  }
+
+  /* prose */
+  p { margin-bottom: 0.875rem; color: var(--text-sec); line-height: 1.72; }
+  p:last-child { margin-bottom: 0; }
+  p strong { color: var(--text); font-weight: 600; }
+
+  .subsection { margin: 1.75rem 0 0; }
+  .subsection-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--navy-500);
+    margin-bottom: 0.75rem;
+  }
+
+  /* ── Tables ── */
+  .table-wrap { overflow-x: auto; margin: 0.5rem 0 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  thead tr { background: var(--navy-700); color: #fff; }
+  thead th {
+    padding: 0.5rem 1rem;
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:nth-child(even) { background: #F5F9FD; }
+  tbody td {
+    padding: 0.55rem 1rem;
+    vertical-align: top;
+    line-height: 1.55;
+    color: var(--text-sec);
+  }
+  tbody td:first-child { color: var(--text); }
+
+  /* ── Code ── */
+  code {
+    font-family: 'SF Mono', 'Cascadia Code', 'Menlo', 'Consolas', monospace;
+    font-size: 0.8125rem;
+    background: var(--code-bg);
+    color: var(--navy-700);
+    padding: 0.1em 0.45em;
+    border-radius: 3px;
+    border: 1px solid #C4D8EC;
+  }
+
+  /* ── Object cards ── */
+  .obj-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0 1.5rem;
+  }
+  .obj-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--navy-500);
+    padding: 1.25rem;
+  }
+  .obj-card-name { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; color: var(--navy-500); margin-bottom: 0.2rem; }
+  .obj-card-label { font-size: 1rem; font-weight: 700; color: var(--navy-900); margin-bottom: 0.5rem; }
+  .obj-card-desc { font-size: 0.8125rem; color: var(--text-sec); line-height: 1.55; margin-bottom: 0.875rem; }
+  .obj-card-sharing {
+    font-size: 0.75rem;
+    color: var(--text-sec);
+    border-top: 1px solid var(--border);
+    padding-top: 0.625rem;
+  }
+  .obj-card-sharing b { color: var(--navy-700); font-weight: 600; }
+
+  /* ── Relationship diagram ── */
+  .rel-diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.5rem 1.75rem;
+    margin: 1rem 0 0.5rem;
+    overflow-x: auto;
+  }
+  .rel-chain { display: flex; align-items: center; gap: 0; white-space: nowrap; }
+  .rel-node {
+    background: var(--navy-700);
+    color: #fff;
+    padding: 0.4rem 0.875rem;
+    font-weight: 600;
+    font-size: 0.8125rem;
+    font-family: 'SF Mono', 'Cascadia Code', 'Menlo', 'Consolas', monospace;
+  }
+  .rel-arrow { color: var(--navy-300); font-size: 1.1rem; padding: 0 0.2rem; user-select: none; }
+  .rel-note {
+    font-size: 0.75rem;
+    color: var(--text-sec);
+    margin-top: 0.875rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.625rem;
+  }
+
+  /* ── State machine ── */
+  .states-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin: 1rem 0 1.5rem;
+  }
+  .state-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.125rem;
+  }
+  .state-num {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--navy-400);
+    margin-bottom: 0.3rem;
+  }
+  .state-name { font-size: 0.9375rem; font-weight: 700; color: var(--navy-900); margin-bottom: 0.625rem; }
+  .state-condition {
+    font-size: 0.8125rem;
+    color: var(--text-sec);
+    background: var(--bg);
+    border-left: 2px solid var(--navy-200);
+    padding: 0.4rem 0.625rem;
+    margin-bottom: 0.625rem;
+    font-family: 'SF Mono', 'Cascadia Code', 'Menlo', 'Consolas', monospace;
+  }
+  .state-actions { font-size: 0.8125rem; color: var(--text-sec); line-height: 1.6; }
+  .state-card.full { grid-column: 1 / -1; }
+
+  /* ── Method blocks ── */
+  .method-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--navy-500);
+    padding: 1.125rem 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .method-sig {
+    font-family: 'SF Mono', 'Cascadia Code', 'Menlo', 'Consolas', monospace;
+    font-size: 0.8125rem;
+    color: var(--navy-700);
+    margin-bottom: 0.625rem;
+    line-height: 1.6;
+  }
+  .method-sig .kw { color: var(--navy-400); }
+  .method-sig .fn { font-weight: 700; color: var(--navy-900); }
+  .method-desc { font-size: 0.875rem; color: var(--text-sec); margin-bottom: 0.5rem; line-height: 1.65; }
+  .method-note {
+    font-size: 0.8rem;
+    color: var(--text-sec);
+    border-top: 1px dashed var(--border);
+    padding-top: 0.5rem;
+    margin-top: 0.5rem;
+    line-height: 1.6;
+  }
+  .method-note b { color: var(--navy-700); font-weight: 600; }
+
+  /* ── Flow cards ── */
+  .flow-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--navy-300);
+    padding: 1.125rem 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .flow-meta {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--navy-400);
+    margin-bottom: 0.3rem;
+  }
+  .flow-name { font-size: 0.9rem; font-weight: 700; color: var(--navy-900); margin-bottom: 0.5rem; }
+  .flow-desc { font-size: 0.875rem; color: var(--text-sec); line-height: 1.65; }
+
+  /* ── Component diagram ── */
+  .comp-diagram {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.5rem 1.75rem;
+    margin: 1rem 0 1.5rem;
+  }
+  .comp-diagram-inner { display: flex; gap: 2.5rem; flex-wrap: wrap; align-items: flex-start; }
+  .comp-column-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--navy-400);
+    margin-bottom: 0.75rem;
+  }
+  .comp-box {
+    border: 1px solid var(--border);
+    padding: 0.625rem 1rem;
+    min-width: 180px;
+    background: var(--bg);
+  }
+  .comp-box.primary { border-top: 3px solid var(--navy-500); background: var(--surface); }
+  .comp-box.secondary { border-top: 3px solid var(--navy-300); background: var(--surface); }
+  .comp-box-layer {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--navy-400);
+    margin-bottom: 0.2rem;
+  }
+  .comp-box-name {
+    font-family: 'SF Mono', 'Cascadia Code', 'Menlo', 'Consolas', monospace;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--navy-900);
+  }
+  .comp-box-role { font-size: 0.75rem; color: var(--text-sec); margin-top: 0.25rem; line-height: 1.5; }
+  .comp-indent { padding-left: 1.5rem; border-left: 1px dashed var(--border); margin-top: 0.625rem; }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.2em 0.55em;
+    border-radius: 2px;
+    vertical-align: middle;
+  }
+  .b-blue   { background: #D0E5F7; color: var(--navy-700); }
+  .b-green  { background: #CBF0D9; color: #15622B; }
+  .b-grey   { background: #E2EAF1; color: #445F76; }
+  .b-amber  { background: #FEF0CD; color: #7A5800; }
+
+  /* ── Checkmark column ── */
+  .check { text-align: center; color: var(--navy-500); font-size: 0.9rem; }
+
+  /* ── Focus ── */
+  a:focus-visible { outline: 2px solid var(--navy-400); outline-offset: 2px; }
+</style>
+
+<div class="layout">
+
+  <header class="masthead">
+    <p class="masthead-eyebrow">Solution Design Document</p>
+    <h1 class="masthead-title">Account Goal Viewer</h1>
+    <div class="masthead-meta">
+      <span><b>Date</b> 25 June 2026</span>
+      <span><b>Prepared by</b> FutureForm</span>
+      <span><b>Version</b> 1.0</span>
+      <span><b>Status</b> <span class="badge b-green">Live</span></span>
+    </div>
+  </header>
+
+  <nav class="sidebar" aria-label="Document navigation">
+    <span class="sidebar-label">Contents</span>
+    <a href="#overview"><span class="sidebar-dot"></span>Overview</a>
+    <a href="#data-model"><span class="sidebar-dot"></span>Data Model</a>
+    <a href="#architecture"><span class="sidebar-dot"></span>Component Architecture</a>
+    <a href="#ui-states"><span class="sidebar-dot"></span>UI State Machine</a>
+    <a href="#apex"><span class="sidebar-dot"></span>Apex Layer</a>
+    <a href="#automation"><span class="sidebar-dot"></span>Automation</a>
+    <a href="#security"><span class="sidebar-dot"></span>Security Model</a>
+    <a href="#testing"><span class="sidebar-dot"></span>Test Coverage</a>
+  </nav>
+
+  <main class="main">
+
+    <!-- ── OVERVIEW ── -->
+    <section class="doc-section" id="overview">
+      <div class="section-header">
+        <div class="section-node"></div>
+        <h2 class="section-title">Overview</h2>
+      </div>
+      <p>The Account Goal Viewer is a custom Salesforce Lightning Web Component that renders an interactive journey roadmap for a given customer account. It presents the account's active goal — including its vision statement, timeline horizon, workstreams, milestones, and underlying Salesforce enhancements — as a horizontal swimlane canvas with a slide-out detail drawer.</p>
+      <p>The component supports the full goal lifecycle: creating a new goal, activating an existing draft, and editing an active goal. All create and edit operations are handled through a shared modal component, keeping the surface area of the UI small while supporting eight distinct record modes across four object types.</p>
+
+      <div class="subsection">
+        <p class="subsection-title">Deployment Targets</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Target</th><th>Surface</th><th>Account Resolution</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><code>lightning__RecordPage</code></td>
+                <td>Account record page — restricted to Account object</td>
+                <td>Bound to <code>recordId</code> automatically by the platform</td>
+              </tr>
+              <tr>
+                <td><code>lightning__AppPage</code></td>
+                <td>Account Goals standalone app page</td>
+                <td>User selects via <code>lightning-record-picker</code> rendered in the component</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <p class="subsection-title">Key Capabilities</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Capability</th><th>Detail</th></tr></thead>
+            <tbody>
+              <tr><td>Timeline canvas</td><td>Horizontal swimlane view with workstreams as rows; milestone nodes positioned by target month as a percentage of horizon; workstream progress bars; today marker calculated from start date</td></tr>
+              <tr><td>Detail drawer</td><td>Slide-out panel opens on milestone node click; shows summary, status badge, target month, enhancement progress bar, and the full enhancement list</td></tr>
+              <tr><td>Goal lifecycle management</td><td>Create new goals (status defaults to Active), activate draft goals via a combobox picker, edit the active goal — all in an inline modal</td></tr>
+              <tr><td>Full-screen mode</td><td>Expand the canvas to fill the browser viewport; collapse via button or Escape key</td></tr>
+              <tr><td>Inline record editing</td><td>Workstreams, milestones, and enhancements are editable via the shared <code>goalRecordModal</code> component</td></tr>
+              <tr><td>Mark complete</td><td>One-click status promotion for milestones and enhancements, guarded by <code>with sharing</code>; progress bars update reactively via <code>refreshApex</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── DATA MODEL ── -->
+    <section class="doc-section" id="data-model">
+      <div class="section-header">
+        <div class="section-node"></div>
+        <h2 class="section-title">Data Model</h2>
+      </div>
+      <p>Four custom objects form a strict parent-child hierarchy. Sharing models cascade from parent to child; only <code>Account_Goal__c</code> carries its own sharing model. A shared global value set (<code>Journey_Status</code>) provides consistent picklist values across <code>Milestone__c</code> and <code>Enhancement__c</code>.</p>
+
+      <div class="subsection">
+        <p class="subsection-title">Object Hierarchy</p>
+        <div class="rel-diagram">
+          <div class="rel-chain">
+            <div class="rel-node">Account</div>
+            <span class="rel-arrow">&nbsp;◀──&nbsp;</span>
+            <div class="rel-node">Account_Goal__c</div>
+            <span class="rel-arrow">&nbsp;◀──&nbsp;</span>
+            <div class="rel-node">Workstream__c</div>
+            <span class="rel-arrow">&nbsp;◀──&nbsp;</span>
+            <div class="rel-node">Milestone__c</div>
+            <span class="rel-arrow">&nbsp;◀──&nbsp;</span>
+            <div class="rel-node">Enhancement__c</div>
+          </div>
+          <p class="rel-note">Account_Goal__c → Account is a Lookup. All other relationships are Master-Detail (sharing ControlledByParent). Milestone__c and Enhancement__c also carry a denormalized Lookup back to Account_Goal__c populated by before-save flows — see Automation section.</p>
+        </div>
+      </div>
+
+      <div class="obj-grid">
+        <div class="obj-card">
+          <p class="obj-card-name">Account_Goal__c</p>
+          <p class="obj-card-label">Account Goal</p>
+          <p class="obj-card-desc">The container for a customer's journey. Holds the vision statement, horizon length in months, and start date. One goal per account is typically Active at any time; others may be in Draft or Archived.</p>
+          <p class="obj-card-sharing"><b>Sharing:</b> ReadWrite &nbsp;·&nbsp; <b>External:</b> Private &nbsp;·&nbsp; Activities: enabled</p>
+        </div>
+        <div class="obj-card">
+          <p class="obj-card-name">Workstream__c</p>
+          <p class="obj-card-label">Workstream</p>
+          <p class="obj-card-desc">A themed delivery lane within a goal. Defines the swimlane label, hex colour, optional icon character, and sort order used to sequence the rows on the timeline canvas.</p>
+          <p class="obj-card-sharing"><b>Sharing:</b> ControlledByParent</p>
+        </div>
+        <div class="obj-card">
+          <p class="obj-card-name">Milestone__c</p>
+          <p class="obj-card-label">Milestone</p>
+          <p class="obj-card-desc">A significant delivery point within a workstream. Positioned on the X axis by Target Month — a number counting months from the goal's start date. Contains a summary and a status from the Journey Status value set.</p>
+          <p class="obj-card-sharing"><b>Sharing:</b> ControlledByParent</p>
+        </div>
+        <div class="obj-card">
+          <p class="obj-card-name">Enhancement__c</p>
+          <p class="obj-card-label">Enhancement</p>
+          <p class="obj-card-desc">A specific piece of Salesforce work that contributes to a milestone. Captures what is being built, the business outcome, Salesforce products and features involved, effort estimate, timing, and dependencies.</p>
+          <p class="obj-card-sharing"><b>Sharing:</b> ControlledByParent</p>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <p class="subsection-title">Account_Goal__c — Fields</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td><code>Name</code></td><td>Text (standard)</td><td class="check">✓</td><td>Goal name shown in modal title</td></tr>
+              <tr><td><code>Vision__c</code></td><td>Long Text Area (1,000)</td><td></td><td>Vision statement shown in the component header</td></tr>
+              <tr><td><code>Status__c</code></td><td>Picklist</td><td class="check">✓</td><td>Draft (default) · Active · Archived</td></tr>
+              <tr><td><code>Start_Date__c</code></td><td>Date</td><td></td><td>Month 0 anchor; drives the Today marker position on the axis</td></tr>
+              <tr><td><code>Horizon_Months__c</code></td><td>Number (default: 36)</td><td class="check">✓</td><td>Total journey length in months; scales the timeline X axis</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <p class="subsection-title">Workstream__c — Fields</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td><code>Account_Goal__c</code></td><td>Master-Detail</td><td>Parent goal</td></tr>
+              <tr><td><code>Subtitle__c</code></td><td>Text</td><td>Short descriptor rendered beneath the swimlane name</td></tr>
+              <tr><td><code>Color__c</code></td><td>Text</td><td>Hex colour code applied to track bar, progress fill, and milestone dots</td></tr>
+              <tr><td><code>Icon__c</code></td><td>Text</td><td>Optional character or emoji shown in the label column</td></tr>
+              <tr><td><code>Sort_Order__c</code></td><td>Number</td><td>Controls vertical ordering of swimlanes; nulls sorted last</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <p class="subsection-title">Milestone__c — Fields</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td><code>Workstream__c</code></td><td>Master-Detail</td><td class="check">✓</td><td>Parent workstream</td></tr>
+              <tr><td><code>Account_Goal__c</code></td><td>Lookup (denorm.)</td><td></td><td>Set by before-save flow on create; enables single-level SOQL from goal</td></tr>
+              <tr><td><code>Target_Month__c</code></td><td>Number</td><td class="check">✓</td><td>Month offset from start; drives X position: <code>(targetMonth / horizon) × 100%</code></td></tr>
+              <tr><td><code>Status__c</code></td><td>Picklist (Journey_Status)</td><td></td><td>Not Started · In Progress · Complete · Cancelled</td></tr>
+              <tr><td><code>Summary__c</code></td><td>Long Text Area</td><td></td><td>Free-text description shown in the detail drawer</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <p class="subsection-title">Enhancement__c — Fields</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td><code>Milestone__c</code></td><td>Master-Detail</td><td>Parent milestone</td></tr>
+              <tr><td><code>Account_Goal__c</code></td><td>Lookup (denorm.)</td><td>Set by before-save flow on create; mirrors Milestone__c pattern</td></tr>
+              <tr><td><code>Status__c</code></td><td>Picklist (Journey_Status)</td><td>Not Started · In Progress · Complete · Cancelled</td></tr>
+              <tr><td><code>Description__c</code></td><td>Long Text Area</td><td>What the enhancement delivers</td></tr>
+              <tr><td><code>Business_Outcome__c</code></td><td>Long Text Area</td><td>Measurable outcome shown in the drawer</td></tr>
+              <tr><td><code>Salesforce_Products__c</code></td><td>Text</td><td>Semicolon-delimited product list; rendered as tag chips in the UI</td></tr>
+              <tr><td><code>Salesforce_Features__c</code></td><td>Text</td><td>Specific feature callouts</td></tr>
+              <tr><td><code>Effort__c</code></td><td>Text</td><td>T-shirt size and day estimate, e.g. "M · ~20 days"</td></tr>
+              <tr><td><code>Timing__c</code></td><td>Text</td><td>Target quarter or month</td></tr>
+              <tr><td><code>Dependencies__c</code></td><td>Text</td><td>Blocking items or predecessor work</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <p class="subsection-title">Global Value Set — Journey_Status</p>
+        <p>Shared across <code>Milestone__c.Status__c</code> and <code>Enhancement__c.Status__c</code> to guarantee consistent values without duplication. Values: <span class="badge b-grey">Not Started</span> &nbsp;<span class="badge b-amber">In Progress</span> &nbsp;<span class="badge b-green">Complete</span> &nbsp;<span class="badge b-grey">Cancelled</span></p>
+      </div>
+    </section>
+
+    <!-- ── ARCHITECTURE ── -->
+    <section class="doc-section" id="architecture">
+      <div class="section-header">
+        <div class="section-node"></div>
+        <h2 class="section-title">Component Architecture</h2>
+      </div>
+      <p>The solution is composed of two LWC components and a single Apex controller. All data retrieval is wire-based and cacheable. The one non-cacheable Apex method (<code>markComplete</code>) performs a targeted single-record DML update.</p>
+
+      <div class="comp-diagram">
+        <div class="comp-diagram-inner">
+          <div>
+            <p class="comp-column-label">LWC Layer</p>
+            <div class="comp-box primary">
+              <p class="comp-box-layer">Parent component</p>
+              <p class="comp-box-name">accountGoalViewer</p>
+              <p class="comp-box-role">Timeline canvas · state machine · header · detail drawer · full-screen toggle</p>
+            </div>
+            <div class="comp-indent">
+              <div class="comp-box secondary">
+                <p class="comp-box-layer">Child modal</p>
+                <p class="comp-box-name">goalRecordModal</p>
+                <p class="comp-box-role">Shared create/edit modal for all four object types (8 modes)</p>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="comp-column-label">Apex Layer</p>
+            <div class="comp-box secondary">
+              <p class="comp-box-layer">Controller — with sharing</p>
+              <p class="comp-box-name">AccountGoalController</p>
+              <p class="comp-box-role">3 methods · 5 inner classes</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <p class="subsection-title">accountGoalViewer — Responsibilities</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Concern</th><th>Approach</th></tr></thead>
+            <tbody>
+              <tr><td>State machine</td><td>Six boolean getters evaluated top-down by <code>lwc:if / lwc:elseif</code>; no imperative branching in JS</td></tr>
+              <tr><td>Timeline rendering</td><td><code>timelineRows</code>, <code>axisLabels</code>, and <code>todayLine</code> are computed getters over wired data; no DOM manipulation, no <code>connectedCallback</code> drawing</td></tr>
+              <tr><td>Wire management</td><td>Holds two wire result handles (<code>_wiredGoalResult</code>, <code>_wiredDraftGoalsResult</code>); calls <code>refreshApex</code> on both after goal lifecycle actions</td></tr>
+              <tr><td>Modal orchestration</td><td>Opens <code>GoalRecordModal.open()</code> with a typed mode string and required context props; awaits the <code>'saved'</code> return value before refreshing</td></tr>
+              <tr><td>Drawer state</td><td>Single <code>_selectedId</code> field; all drawer getters derive from it — no separate state object</td></tr>
+              <tr><td>Full-screen</td><td>Boolean <code>_expanded</code> flips a CSS class on the root element; no JS-driven layout changes</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <p class="subsection-title">goalRecordModal — Design</p>
+        <p>A single <code>LightningModal</code> subclass handles create and edit for all four custom object types. The object API name, modal title, and field template are resolved from the <code>mode</code> prop via lookup maps, keeping the component open to extension without structural changes.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>@api prop</th><th>Used for</th></tr></thead>
+            <tbody>
+              <tr><td><code>mode</code></td><td>Drives object map, title map, field template selection, and field-injection logic on submit</td></tr>
+              <tr><td><code>recordId</code></td><td>Edit modes — passed to <code>lightning-record-edit-form record-id</code></td></tr>
+              <tr><td><code>accountId</code></td><td>Goal create — injected as <code>Account__c</code> on submit and present as a hidden input field</td></tr>
+              <tr><td><code>goalId</code></td><td>Workstream create — injected as <code>Account_Goal__c</code> on submit</td></tr>
+              <tr><td><code>workstreams</code></td><td>Milestone create — populates an in-modal combobox; selection injected as <code>Workstream__c</code></td></tr>
+              <tr><td><code>milestoneId</code></td><td>Enhancement create — injected as <code>Milestone__c</code> on submit</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Hidden field pattern:</strong> Required parent lookup fields (e.g. <code>Account__c</code> on goal create) are included in the form's DOM as <code>lightning-input-field</code> elements set to <code>display: none</code>. The UI API validates field presence in the form's registration list — injecting values only through <code>event.target.submit(fields)</code> is insufficient for required fields that are absent from the DOM.</p>
+      </div>
+    </section>
+
+    <!-- ── UI STATES ── -->
+    <section class="doc-section" id="ui-states">
+      <div class="section-header">
+        <div class="section-node"></div>
+        <h2 class="section-title">UI State Machine</h2>
+      </div>
+      <p>The component evaluates state conditions top-down using <code>lwc:if / lwc:elseif</code>. Each state is mutually exclusive; the first truthy condition wins. States 3a and 3b share the same <code>noGoal</code> branch and are differentiated by the <code>hasDraftGoals</code> sub-condition.</p>
+
+      <div class="states-grid">
+        <div class="state-card">
+          <p class="state-num">State 1</p>
+          <p class="state-name">No Account Selected</p>
+          <p class="state-condition">noAccountSelected → !_accountId</p>
+          <p class="state-actions">Prompt text only. A <code>lightning-record-picker</code> in the picker bar above drives account selection on the App Page. Not rendered on the Record Page.</p>
+        </div>
+        <div class="state-card">
+          <p class="state-num">State 2</p>
+          <p class="state-name">Loading</p>
+          <p class="state-condition">isLoading → _loading = true</p>
+          <p class="state-actions">Spinner and "Loading…" message. <code>_loading</code> is set true when <code>_accountId</code> changes and cleared by the <code>getActiveGoal</code> wire callback.</p>
+        </div>
+        <div class="state-card">
+          <p class="state-num">State 3a</p>
+          <p class="state-name">No Goal — No Drafts</p>
+          <p class="state-condition">noGoal && !hasDraftGoals</p>
+          <p class="state-actions">"No active Account Goal found" message with an <strong>Add Goal</strong> button. Creates a new goal via the modal; new goals default Status to Active.</p>
+        </div>
+        <div class="state-card">
+          <p class="state-num">State 3b</p>
+          <p class="state-name">No Goal — Drafts Exist</p>
+          <p class="state-condition">noGoal && hasDraftGoals</p>
+          <p class="state-actions"><strong>Add Goal</strong> button plus "or select one of the following:" label plus a <code>lightning-combobox</code> populated from the <code>getDraftGoals</code> wire. Selecting a draft opens the modal in <code>edit-goal</code> mode, where Status can be changed to Active.</p>
+        </div>
+        <div class="state-card full">
+          <p class="state-num">State 4</p>
+          <p class="state-name">Active Goal — Full Plan View</p>
+          <p class="state-condition">hasPlan → !_loading && !_error && !!_data</p>
+          <p class="state-actions">Full timeline canvas: header with account name, vision text and pencil edit icon, progress bar, and horizon stat; workstream swimlane rows with colour-coded track and milestone nodes; time axis with quarter labels and Today marker; slide-out detail drawer. All add and edit actions are available.</p>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <p class="subsection-title">State Transition Triggers</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>User Action</th><th>Effect</th></tr></thead>
+            <tbody>
+              <tr><td>Account selected (record picker or <code>recordId</code> binding)</td><td>Sets <code>_accountId</code>; clears <code>_data</code>; sets <code>_loading = true</code>; both wire adapters re-fire</td></tr>
+              <tr><td>New goal created</td><td><code>refreshApex(_wiredGoalResult)</code> — transitions State 3 → State 4</td></tr>
+              <tr><td>Draft goal selected and saved as Active</td><td><code>refreshApex</code> on both wire results — transitions State 3b → State 4</td></tr>
+              <tr><td>Active goal edited and saved</td><td><code>refreshApex(_wiredGoalResult)</code> — header and metadata re-render</td></tr>
+              <tr><td>Workstream / milestone / enhancement added or edited</td><td><code>refreshApex(_wiredGoalResult)</code> — full canvas re-renders reactively</td></tr>
+              <tr><td>Mark complete (milestone or enhancement)</td><td><code>refreshApex(_wiredGoalResult)</code> — progress bars and node dot styles update</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── APEX ── -->
+    <section class="doc-section" id="apex">
+      <div class="section-header">
+        <div class="section-node"></div>
+        <h2 class="section-title">Apex Layer</h2>
+      </div>
+      <p><code>AccountGoalController</code> is declared <code>with sharing</code>, so all queries and DML operations respect the running user's record-level access. It exposes three <code>@AuraEnabled</code> methods and five inner classes used as structured return types.</p>
+
+      <div class="method-block">
+        <p class="method-sig"><span class="kw">@AuraEnabled(cacheable=true)</span><br>GoalData <span class="fn">getActiveGoal</span>(Id accountId)</p>
+        <p class="method-desc">Returns a fully nested data graph for the account's most recently created Active goal — the goal itself, its workstreams ordered by <code>Sort_Order__c</code>, milestones ordered by <code>Target_Month__c</code>, and enhancements ordered by name. Returns <code>null</code> if no Active goal exists, which the component interprets as the No Goal state.</p>
+        <p class="method-note"><b>Query strategy:</b> Four sequential SOQL queries avoid the two-level subquery limit. Workstreams are collected into a keyed map; milestones are attached to their parent workstream entry in a single pass through the results; enhancements are attached to their parent milestone in the same pattern. No extra loops or maps needed after the initial population.</p>
+      </div>
+
+      <div class="method-block">
+        <p class="method-sig"><span class="kw">@AuraEnabled(cacheable=true)</span><br>List&lt;DraftGoalInfo&gt; <span class="fn">getDraftGoals</span>(Id accountId)</p>
+        <p class="method-desc">Returns a lightweight list of <code>DraftGoalInfo</code> records — each with an <code>id</code> and <code>name</code> — for all goals in Draft status for the given account, ordered alphabetically. Used to populate the draft picker combobox in State 3b.</p>
+        <p class="method-note"><b>Why not lightning-record-picker:</b> The standard <code>lightning-record-picker</code> component cannot filter records by picklist field value, making it unsuitable for surfacing only Draft-status goals. A dedicated cacheable Apex method combined with a <code>lightning-combobox</code> provides equivalent UX without that limitation.</p>
+      </div>
+
+      <div class="method-block">
+        <p class="method-sig"><span class="kw">@AuraEnabled</span><br>void <span class="fn">markComplete</span>(Id recordId)</p>
+        <p class="method-desc">Polymorphic single-record status update. Resolves the SObject type from the record ID prefix at runtime, then writes <code>Status__c = 'Complete'</code> on either a <code>Milestone__c</code> or <code>Enhancement__c</code>. Throws <code>AuraHandledException</code> for any other record type.</p>
+        <p class="method-note"><b>Non-cacheable</b> — performs DML. The calling component always calls <code>refreshApex(_wiredGoalResult)</code> after resolution to invalidate the cached goal tree.</p>
+      </div>
+
+      <div class="subsection">
+        <p class="subsection-title">Inner Classes</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Class</th><th>@AuraEnabled Fields</th></tr></thead>
+            <tbody>
+              <tr><td><code>GoalData</code></td><td>goalId · goalName · vision · horizonMonths · startDate · workstreams</td></tr>
+              <tr><td><code>WorkstreamData</code></td><td>id · name · subtitle · color · icon · sortOrder · milestones</td></tr>
+              <tr><td><code>MilestoneData</code></td><td>id · name · targetMonth · status · summary · enhancements</td></tr>
+              <tr><td><code>EnhancementData</code></td><td>id · name · status · description · businessOutcome · salesforceProducts · salesforceFeatures · effort · timing · dependencies</td></tr>
+              <tr><td><code>DraftGoalInfo</code></td><td>id · name</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── AUTOMATION ── -->
+    <section class="doc-section" id="automation">
+      <div class="section-header">
+        <div class="section-node"></div>
+        <h2 class="section-title">Automation</h2>
+      </div>
+      <p>Two before-save record-triggered flows maintain a denormalized <code>Account_Goal__c</code> lookup on <code>Milestone__c</code> and <code>Enhancement__c</code>. This avoids the need for two-level relationship traversal in SOQL (which would exceed subquery nesting limits or require governor-intensive workarounds) by making the goal ID directly available on both child objects.</p>
+
+      <div class="flow-card">
+        <p class="flow-meta">Before Save · On Create · Milestone__c</p>
+        <p class="flow-name">Milestone: Before Save: On Create: Set Account Goal</p>
+        <p class="flow-desc">When a <code>Milestone__c</code> record is created, reads <code>Workstream__r.Account_Goal__c</code> via relationship traversal and assigns the value to <code>Milestone__c.Account_Goal__c</code>. Only triggers when the parent <code>Workstream__c</code> has a non-null <code>Account_Goal__c</code>.</p>
+      </div>
+
+      <div class="flow-card">
+        <p class="flow-meta">Before Save · On Create · Enhancement__c</p>
+        <p class="flow-name">Enhancement: Before Save: On Create: Set Account Goal</p>
+        <p class="flow-desc">When an <code>Enhancement__c</code> record is created, reads <code>Milestone__r.Account_Goal__c</code> and assigns it to <code>Enhancement__c.Account_Goal__c</code>. Only triggers when the parent <code>Milestone__c</code> is not null.</p>
+      </div>
+
+      <p>Both flows use the Before Save trigger context, meaning the field assignment happens within the same save transaction with no additional DML statement. This is the most governor-efficient approach for synchronous denormalization on create.</p>
+    </section>
+
+    <!-- ── SECURITY ── -->
+    <section class="doc-section" id="security">
+      <div class="section-header">
+        <div class="section-node"></div>
+        <h2 class="section-title">Security Model</h2>
+      </div>
+      <p><code>AccountGoalController</code> is declared <code>with sharing</code>, so record-level access is respected for all queries and DML. Field-level security for create and edit operations is enforced by the UI API via <code>lightning-record-edit-form</code> — no additional FLS checks are needed in Apex for those paths.</p>
+      <p>The <code>Account Goals Permissions</code> permission set grants access to all four custom objects and their fields. It is intended to be assigned to the users and profiles that manage customer roadmaps.</p>
+
+      <div class="subsection">
+        <p class="subsection-title">Permission Set — Account Goals Permissions</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Object</th><th>Create</th><th>Read</th><th>Edit</th><th>Delete</th><th>View All</th><th>Modify All</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><code>Account_Goal__c</code></td>
+                <td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td>
+              </tr>
+              <tr>
+                <td><code>Workstream__c</code></td>
+                <td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td>
+              </tr>
+              <tr>
+                <td><code>Milestone__c</code></td>
+                <td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td>
+              </tr>
+              <tr>
+                <td><code>Enhancement__c</code></td>
+                <td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Field-level permissions are explicitly included for all custom fields that require elevated access beyond object defaults — including <code>Vision__c</code>, <code>Start_Date__c</code>, <code>Color__c</code>, <code>Subtitle__c</code>, <code>Sort_Order__c</code>, <code>Icon__c</code>, and all Enhancement descriptive fields.</p>
+      </div>
+    </section>
+
+    <!-- ── TESTING ── -->
+    <section class="doc-section" id="testing">
+      <div class="section-header">
+        <div class="section-node"></div>
+        <h2 class="section-title">Test Coverage</h2>
+      </div>
+      <p><code>AccountGoalControllerTest</code> uses a shared <code>@TestSetup</code> method that creates three accounts covering every test scenario, avoiding repeated data setup across test methods. All nine test methods run against this single shared data structure.</p>
+
+      <div class="subsection">
+        <p class="subsection-title">Test Data Structure</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Account</th><th>Goals</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>Test Account</td>
+                <td>1 Active goal → 1 workstream → 2 milestones (1 complete, 1 in progress) → 2 enhancements</td>
+                <td>Active goal happy path; nested hierarchy assertions; mark complete tests</td>
+              </tr>
+              <tr>
+                <td>Account With Draft Goal</td>
+                <td>1 Draft goal (no workstreams)</td>
+                <td>getDraftGoals positive assertion; getActiveGoal returns null for Draft-only account</td>
+              </tr>
+              <tr>
+                <td>Account Without Goal</td>
+                <td>None</td>
+                <td>Null return from getActiveGoal; empty list from getDraftGoals</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <p class="subsection-title">Test Methods</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Method</th><th>Assertion</th></tr></thead>
+            <tbody>
+              <tr><td><code>testGetActiveGoal_returnsGoalWithChildren</code></td><td>Returns nested hierarchy: correct goal name, 1 workstream, 2 milestones, 1 enhancement per milestone</td></tr>
+              <tr><td><code>testGetActiveGoal_noGoalReturnsNull</code></td><td>Returns null for account with no goals</td></tr>
+              <tr><td><code>testGetActiveGoal_draftGoalNotReturned</code></td><td>Returns null for account whose only goal is in Draft status</td></tr>
+              <tr><td><code>testGetDraftGoals_returnsDraftGoals</code></td><td>Returns a list of 1 with correct name and a non-null id</td></tr>
+              <tr><td><code>testGetDraftGoals_noGoalReturnsEmpty</code></td><td>Returns an empty list for an account with no goals</td></tr>
+              <tr><td><code>testGetDraftGoals_activeGoalNotReturned</code></td><td>Returns empty list when the account's only goal is Active (not Draft)</td></tr>
+              <tr><td><code>testMarkComplete_milestone</code></td><td>Status field changes to "Complete" on a previously In Progress milestone</td></tr>
+              <tr><td><code>testMarkComplete_enhancement</code></td><td>Status field changes to "Complete" on a previously Not Started enhancement</td></tr>
+              <tr><td><code>testMarkComplete_unsupportedTypeThrows</code></td><td><code>AuraHandledException</code> is thrown when an Account Id is passed; exception message is non-null</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>

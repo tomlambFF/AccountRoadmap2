@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <brand>
+        <headerColor>#0070D2</headerColor>
+        <shouldOverrideOrgTheme>false</shouldOverrideOrgTheme>
+    </brand>
+    <formFactors>Small</formFactors>
+    <formFactors>Large</formFactors>
+    <isNavAutoTempTabsDisabled>true</isNavAutoTempTabsDisabled>
+    <isNavPersonalizationDisabled>true</isNavPersonalizationDisabled>
+    <isNavTabPersistenceDisabled>false</isNavTabPersistenceDisabled>
+    <isOmniPinnedViewEnabled>false</isOmniPinnedViewEnabled>
+    <label>Account Goals</label>
+    <navType>Standard</navType>
+    <tabs>Account_Goals</tabs>
+    <tabs>Account_Goal__c</tabs>
+    <tabs>Workstream__c</tabs>
+    <tabs>Milestone__c</tabs>
+    <tabs>Enhancement__c</tabs>
+    <uiType>Lightning</uiType>
+    <utilityBar>Account_Goals_UtilityBar</utilityBar>
+</CustomApplication>

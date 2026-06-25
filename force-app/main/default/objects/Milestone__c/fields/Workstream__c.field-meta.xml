@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Workstream__c</fullName>
+    <description>The workstream this milestone belongs to. Drives the swimlane position, colour, and grouping on the journey timeline.</description>
+    <label>Workstream</label>
+    <referenceTo>Workstream__c</referenceTo>
+    <relationshipLabel>Milestones</relationshipLabel>
+    <relationshipName>Milestones</relationshipName>
+    <relationshipOrder>0</relationshipOrder>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <trackHistory>false</trackHistory>
+    <type>MasterDetail</type>
+    <writeRequiresMasterRead>false</writeRequiresMasterRead>
+</CustomField>

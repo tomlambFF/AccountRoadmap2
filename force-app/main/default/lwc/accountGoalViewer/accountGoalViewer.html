@@ -1,0 +1,283 @@
+<template>
+<div class={rootCls}>
+
+    <!-- Account picker — app page only -->
+    <template lwc:if={showAccountPicker}>
+        <div class="picker-bar">
+            <lightning-record-picker
+                label="Account"
+                placeholder="Search accounts&hellip;"
+                object-api-name="Account"
+                onchange={handleAccountSelect}>
+            </lightning-record-picker>
+        </div>
+    </template>
+
+    <!-- State chain -->
+    <template lwc:if={noAccountSelected}>
+        <div class="state-msg">Select an account above to view its journey.</div>
+    </template>
+
+    <template lwc:elseif={isLoading}>
+        <div class="state-msg">
+            <div class="spinner"></div>
+            <span>Loading&hellip;</span>
+        </div>
+    </template>
+
+    <template lwc:elseif={hasError}>
+        <div class="state-msg state-error">Unable to load account goal. Check your permissions and try again.</div>
+    </template>
+
+    <template lwc:elseif={noGoal}>
+        <div class="state-msg">
+            <div>
+                <p class="state-msg-text">No active Account Goal found for this account.</p>
+                <div class="state-action">
+                    <template lwc:if={hasDraftGoals}>
+                        <div class="state-draft-row">
+                            <lightning-button label="Add Goal" icon-name="utility:add" icon-position="left" onclick={handleCreateGoal}></lightning-button>
+                            <span class="state-or">or select one of the following:</span>
+                            <lightning-combobox
+                                name="draftGoal"
+                                label="Draft goal"
+                                variant="label-hidden"
+                                placeholder="Select a draft goal…"
+                                options={draftGoalOptions}
+                                onchange={handleDraftGoalChange}>
+                            </lightning-combobox>
+                        </div>
+                    </template>
+                    <template lwc:else>
+                        <lightning-button label="Add Goal" icon-name="utility:add" icon-position="left" onclick={handleCreateGoal}></lightning-button>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template lwc:elseif={hasPlan}>
+
+        <!-- ── Section 1: Header ── -->
+        <div class="hdr">
+            <button class="expand-btn" onclick={toggleExpand} title={expandTitle}>
+                <template lwc:if={isExpanded}>
+                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="10,6 15,1"/>
+                        <polyline points="15,1 11,1 11,5"/>
+                        <polyline points="6,10 1,15"/>
+                        <polyline points="1,15 5,15 5,11"/>
+                        <polyline points="6,6 1,1"/>
+                        <polyline points="1,1 5,1 5,5"/>
+                        <polyline points="10,10 15,15"/>
+                        <polyline points="15,15 11,15 11,11"/>
+                    </svg>
+                </template>
+                <template lwc:else>
+                    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="10,1 15,1 15,6"/>
+                        <polyline points="6,15 1,15 1,10"/>
+                        <line x1="15" y1="1" x2="9" y2="7"/>
+                        <line x1="1" y1="15" x2="7" y2="9"/>
+                    </svg>
+                </template>
+            </button>
+            <div class="hdr-inner">
+                <div class="hdr-left">
+                    <h1 class="acct-name">{accountName}</h1>
+                    <div class="vision-row">
+                        <p class="vision">{visionText}</p>
+                        <button class="pencil-btn pencil-btn-light" onclick={handleEditGoal} title="Edit goal">
+                            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M11.5 2.5 L13.5 4.5 L5 13 L2 14 L3 11 Z"/>
+                                <line x1="9.5" y1="4.5" x2="11.5" y2="6.5"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="hdr-right">
+                    <div class="stat-block">
+                        <span class="stat-lbl">Progress</span>
+                        <div class="prog-bar"><i style={overallProgress.barStyle}></i></div>
+                        <span class="stat-val">{overallProgress.countText}</span>
+                    </div>
+                    <div class="stat-block">
+                        <span class="stat-lbl">Horizon</span>
+                        <span class="stat-val">{horizonMonths} month journey</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Section 2: Workstreams Timeline ── -->
+        <div class="body">
+            <div class="body-hdr">
+                <p class="section-lbl">Workstreams</p>
+                <div class="add-btns">
+                    <lightning-button label="Add workstream" icon-name="utility:add" icon-position="left" onclick={handleAddWorkstream}></lightning-button>
+                    <lightning-button label="Add milestone" icon-name="utility:add" icon-position="left" onclick={handleAddMilestone}></lightning-button>
+                </div>
+            </div>
+
+            <div class="tl-wrap">
+                <template for:each={timelineRows} for:item="row">
+                    <div key={row.id} class="tl-row">
+
+                        <!-- Lane label -->
+                        <div class="tl-label-col">
+                            <div class="tl-label-icon">
+                                <template lwc:if={row.hasIcon}>
+                                    <span class="tl-ws-icon">{row.icon}</span>
+                                </template>
+                            </div>
+                            <div class="tl-label-text">
+                                <div class="tl-ws-name" style={row.nameStyle}>{row.name}</div>
+                                <div class="tl-ws-sub">{row.subtitle}</div>
+                            </div>
+                            <button class="pencil-btn" data-id={row.id} onclick={handleEditWorkstream} title="Edit workstream">
+                                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M11.5 2.5 L13.5 4.5 L5 13 L2 14 L3 11 Z"/>
+                                    <line x1="9.5" y1="4.5" x2="11.5" y2="6.5"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Track + milestone nodes -->
+                        <div class="tl-track-area">
+                            <div class="tl-track-base" style={row.trackBaseStyle}></div>
+                            <div class="tl-track-prog" style={row.trackProgStyle}></div>
+                            <div class="tl-today-guide" style={todayLine.trackStyle}></div>
+                            <template for:each={row.milestones} for:item="ms">
+                                <div key={ms.id} class={ms.nodeCls} style={ms.nodeStyle} data-id={ms.id} onclick={handleNodeClick}>
+                                    <template lwc:if={ms.above}>
+                                        <div class="tl-cap">
+                                            <div class="tl-ms-name">{ms.name}</div>
+                                            <div class="tl-ms-meta">M{ms.targetMonth}&nbsp;&middot;&nbsp;{ms.statusLabel}</div>
+                                        </div>
+                                    </template>
+                                    <div class={ms.dotCls}></div>
+                                    <template lwc:if={ms.below}>
+                                        <div class="tl-cap">
+                                            <div class="tl-ms-name">{ms.name}</div>
+                                            <div class="tl-ms-meta">M{ms.targetMonth}&nbsp;&middot;&nbsp;{ms.statusLabel}</div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+
+                    </div>
+                </template>
+
+                <!-- ── Time axis ── -->
+                <div class="tl-axis">
+                    <div class="tl-axis-spacer"></div>
+                    <div class="tl-axis-track">
+                        <template for:each={axisLabels} for:item="tick">
+                            <div key={tick.label} class="tl-tick" style={tick.style}>
+                                <span class="tl-tick-lbl">{tick.label}</span>
+                            </div>
+                        </template>
+                        <div class="tl-today-marker" style={todayLine.axisStyle}>
+                            <span class="tl-today-lbl">Today</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Overlay backdrop -->
+        <div class={overlayClass} onclick={closeDrawer}></div>
+
+        <!-- Detail drawer -->
+        <aside class={drawerClass} onkeydown={handleKeyDown}>
+            <div class="dhd">
+                <button class="close" onclick={closeDrawer}>&times;</button>
+                <template lwc:if={drawerHasContent}>
+                    <div class="dws" style={drawerWsStyle}>{drawerWsName}</div>
+                    <div class="dhd-title-row">
+                        <h2 class="dtitle">{drawerMilestone.name}</h2>
+                        <button class="pencil-btn pencil-btn-light" onclick={handleEditMilestone} title="Edit milestone">
+                            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M11.5 2.5 L13.5 4.5 L5 13 L2 14 L3 11 Z"/>
+                                <line x1="9.5" y1="4.5" x2="11.5" y2="6.5"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="dhd-footer">
+                        <span class={drawerBadgeCls}>{drawerStatusLabel}</span>
+                        <template lwc:if={drawerMilestoneCanComplete}>
+                            <button class="complete-btn" onclick={handleMarkMilestoneComplete} disabled={isSaving}>
+                                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,8 6,12 14,4"/></svg>
+                                Mark complete
+                            </button>
+                        </template>
+                    </div>
+                    <div class="dmeta">{drawerMeta}</div>
+                </template>
+            </div>
+            <div class="dbody">
+                <template lwc:if={drawerHasContent}>
+                    <div class="dsummary">{drawerMilestone.summary}</div>
+                    <div class="minibar">
+                        <div class="mbar"><i style={drawerEnhProgress.barStyle}></i></div>
+                        <span>{drawerEnhProgress.text}</span>
+                    </div>
+
+                    <div class="seclbl-row">
+                        <p class="seclbl">Underlying Salesforce enhancements</p>
+                        <lightning-button label="Add enhancement" icon-name="utility:add" icon-position="left" onclick={handleAddEnhancement}></lightning-button>
+                    </div>
+
+                    <template for:each={drawerEnhancements} for:item="enh">
+                        <div key={enh.id} class={enh.enhCls}>
+                            <div class="eh">
+                                <h3>{enh.name}</h3>
+                                <div class="eh-actions">
+                                    <button class="pencil-btn" data-id={enh.id} onclick={handleEditEnhancement} title="Edit enhancement">
+                                        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M11.5 2.5 L13.5 4.5 L5 13 L2 14 L3 11 Z"/>
+                                            <line x1="9.5" y1="4.5" x2="11.5" y2="6.5"/>
+                                        </svg>
+                                    </button>
+                                    <span class={enh.badgeCls}>{enh.statusLabel}</span>
+                                </div>
+                            </div>
+                            <div class="edesc">{enh.description}</div>
+                            <div class="eout"><b>Business outcome:</b> {enh.businessOutcome}</div>
+                            <template lwc:if={enh.hasProductTags}>
+                                <div class="etags">
+                                    <template for:each={enh.productTags} for:item="tag">
+                                        <span key={tag.label} class="tag tag-blue">{tag.label}</span>
+                                    </template>
+                                </div>
+                            </template>
+                            <template lwc:if={enh.hasFeatures}>
+                                <div class="efeat">{enh.features}</div>
+                            </template>
+                            <div class="egrid">
+                                <div class="ef"><span>Effort</span><b>{enh.effort}</b></div>
+                                <div class="ef"><span>Timing</span><b>{enh.timing}</b></div>
+                            </div>
+                            <template lwc:if={enh.hasDependencies}>
+                                <div class="edep"><b>Dependencies:</b> {enh.dependencies}</div>
+                            </template>
+                            <template lwc:if={enh.canComplete}>
+                                <div class="enh-footer">
+                                    <button class="complete-btn complete-btn-sm" data-id={enh.id} onclick={handleMarkEnhancementComplete} disabled={isSaving}>
+                                        <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,8 6,12 14,4"/></svg>
+                                        Mark complete
+                                    </button>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                </template>
+            </div>
+        </aside>
+
+    </template>
+
+</div>
+</template>
